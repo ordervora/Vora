@@ -1,0 +1,47 @@
+# Render Blueprint — deploys apps/api only, on Render's free plan.
+#
+# Why this shape (see docs/runbooks/render-deploy.md for the full story):
+# the database lives on Supabase (already provisioned, free, no card
+# required — see that doc), and apps/web is deployed separately to Vercel
+# (also free, no card, and it's the natural home for a Next.js app). An
+# earlier version of this file bundled a Render-hosted Postgres database
+# and a second paid "starter" web service into one Blueprint — Render
+# will not finish provisioning any paid resource without a payment method
+# on file, which is exactly the wall that blocked deployment before. This
+# version requests nothing but free-tier resources, so no card is needed
+# at any point.
+#
+# Deploy: render.com -> New -> Blueprint -> select this repo -> pick THIS
+# branch explicitly from the branch dropdown (do not accept whatever
+# branch the picker defaults to) -> Apply. When prompted, paste in the two
+# secret values below (DATABASE_URL, FRONTEND_URL) — these are the only
+# manual values, and they're marked `sync: false` deliberately so they're
+# never committed to this public repo.
+
+services:
+  - type: web
+    name: ordervora-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: JWT_REFRESH_TTL
+        value: 30d
+      - key: COMMERCE_ENCRYPTION_KEY
+        sync: false
